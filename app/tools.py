@@ -85,6 +85,34 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def make_quiz(lecture: int) -> str:
+    """指定した回の用語集から1語を選び、意味を問うクイズを作る。"""
+    terms = [entry for entry in load_glossary() if entry["lecture"] == lecture]
+    if not terms:
+        return json.dumps(
+            {"error": f"第{lecture}回の用語は用語集にありません。"},
+            ensure_ascii=False,
+        )
+
+    term = random.choice(terms)
+    return json.dumps(
+        {
+            "question": f"{term['term']}の意味は？",
+            "answer": term["definition"],
+        },
+        ensure_ascii=False,
+    )
+
+
+def save_learning_log(content: str) -> str:
+    """学習メモをUTF-8のテキストファイルとして保存する。"""
+    LEARNING_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = LEARNING_LOG_DIR / f"{timestamp}-{uuid4().hex[:8]}.txt"
+    path.write_text(content, encoding="utf-8")
+    return f"学習記録を保存しました: {path.name}"
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページと前後1ページの本文を返す。
 
